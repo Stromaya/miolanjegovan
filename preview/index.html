@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DailySpins - Web3 Crypto Casino & Sportsbook</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              primary: '#00d285',
+              primaryHover: '#00ba76',
+              cyan: '#00e5be',
+              cyanDark: '#0891b2',
+              purple: '#a855f7',
+              purpleLight: '#c084fc',
+              gold: '#f59e0b',
+              dark: '#0f172a',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- React & Babel CDN for instant zero-config interactive execution -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body {
+      background-color: #eef7f9;
+      color: #1e293b;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    @keyframes spin-slow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#00d285] selection:text-white">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, createContext, useContext } = React;
+
+    // --- DATA ---
+    const MOCK_WALLETS = [
+      { currency: 'Bitcoin', symbol: 'BTC', balance: 0.12345678, usdValue: 8124.50, icon: '₿', depositAddress: 'bc1q9x0z9r4e5k6l7m8n3p2q1w0e9r8t7y6u5i4o3p', network: 'Bitcoin Native' },
+      { currency: 'Ethereum', symbol: 'ETH', balance: 1.4520, usdValue: 4650.20, icon: 'Ξ', depositAddress: '0x71C...3924D', network: 'ERC-20' },
+      { currency: 'Tether USD', symbol: 'USDT', balance: 1250.00, usdValue: 1250.00, icon: '₮', depositAddress: 'TXy49q9P1m2k3L4m5n6p7q8r9s0t1u2v3w4x', network: 'TRC-20' },
+      { currency: 'Solana', symbol: 'SOL', balance: 24.80, usdValue: 3420.00, icon: '◎', depositAddress: '7XqP...9kLm', network: 'Solana SPL' },
+      { currency: 'Litecoin', symbol: 'LTC', balance: 8.50, usdValue: 710.00, icon: 'Ł', depositAddress: 'LTC8...29kL', network: 'Litecoin' }
+    ];
+
+    const MOCK_BIG_WINS = [
+      { id: 'w1', user: 'AlexCrypto', avatar: '🦁', flag: '🇨🇦', gameTitle: 'Sweet Bonanza 1000', gameThumbnail: 'https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=200&auto=format&fit=crop&q=80', amount: 720.50, currency: 'USDT', multiplier: '1,440x' },
+      { id: 'w2', user: 'SatoshiWinner', avatar: '🦊', flag: '🇩🇪', gameTitle: 'Gates of Olympus', gameThumbnail: 'https://images.unsplash.com/photo-1596838132731-3301c3fd4317?w=200&auto=format&fit=crop&q=80', amount: 1450.00, currency: 'USDT', multiplier: '2,900x' },
+      { id: 'w3', user: 'LuckyViper', avatar: '🐺', flag: '🇦🇺', gameTitle: 'Sugar Rush', gameThumbnail: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=200&auto=format&fit=crop&q=80', amount: 890.20, currency: 'USDT', multiplier: '890x' },
+      { id: 'w4', user: 'SpinKing99', avatar: '👑', flag: '🇬🇧', gameTitle: 'Crash Originals', gameThumbnail: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=200&auto=format&fit=crop&q=80', amount: 3200.00, currency: 'USDT', multiplier: '15.4x' },
+      { id: 'w5', user: 'CryptoNaut', avatar: '🚀', flag: '🇯🇵', gameTitle: 'Big Bass Splash', gameThumbnail: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=200&auto=format&fit=crop&q=80', amount: 540.00, currency: 'USDT', multiplier: '540x' },
+      { id: 'w6', user: 'HighRollerPro', avatar: '💎', flag: '🇧🇷', gameTitle: 'Crazy Time Live', gameThumbnail: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=200&auto=format&fit=crop&q=80', amount: 4800.00, currency: 'USDT', multiplier: '500x' }
+    ];
+
+    const MOCK_GAMES = [
+      { id: 'orig-1', title: 'DailySpins Crash', provider: 'DailySpins Originals', category: ['all', 'lobby', 'popular', 'originals'], thumbnail: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80', badge: 'HOT', rtp: 99.2, maxMultiplier: '100,000x', isOriginal: true },
+      { id: 'orig-2', title: 'Plinko Extreme', provider: 'DailySpins Originals', category: ['all', 'lobby', 'popular', 'originals'], thumbnail: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600&auto=format&fit=crop&q=80', badge: 'EXCLUSIVE', rtp: 99.0, maxMultiplier: '1,000x', isOriginal: true },
+      { id: 'orig-3', title: 'Crypto Mines', provider: 'DailySpins Originals', category: ['all', 'lobby', 'originals'], thumbnail: 'https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?w=600&auto=format&fit=crop&q=80', rtp: 99.0, maxMultiplier: '10,000x', isOriginal: true },
+      { id: 'orig-4', title: 'Crypto Dice', provider: 'DailySpins Originals', category: ['all', 'lobby', 'originals'], thumbnail: 'https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=600&auto=format&fit=crop&q=80', rtp: 99.5, maxMultiplier: '9,900x', isOriginal: true },
+      { id: 'orig-5', title: 'Wheel of Spins', provider: 'DailySpins Originals', category: ['all', 'lobby', 'originals', 'game-shows'], thumbnail: 'https://images.unsplash.com/photo-1596838132731-3301c3fd4317?w=600&auto=format&fit=crop&q=80', badge: 'DAILY DROP', rtp: 98.8, isOriginal: true },
+      { id: 'slot-1', title: 'Gates of Olympus 1000', provider: 'Pragmatic Play', category: ['all', 'lobby', 'popular', 'slots', 'bonus-buy'], thumbnail: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600&auto=format&fit=crop&q=80', badge: 'HOT', rtp: 96.5, maxMultiplier: '15,000x' },
+      { id: 'slot-2', title: 'Sweet Bonanza Super', provider: 'Pragmatic Play', category: ['all', 'lobby', 'popular', 'slots', 'bonus-buy'], thumbnail: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=600&auto=format&fit=crop&q=80', badge: 'HOT', rtp: 96.48, maxMultiplier: '21,100x' },
+      { id: 'slot-3', title: 'Wanted Dead or a Wild', provider: 'Hacksaw Gaming', category: ['all', 'lobby', 'popular', 'slots', 'bonus-buy'], thumbnail: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b675?w=600&auto=format&fit=crop&q=80', badge: 'HOT', rtp: 96.38, maxMultiplier: '12,500x' },
+      { id: 'slot-4', title: 'Sugar Rush 1000', provider: 'Pragmatic Play', category: ['all', 'lobby', 'popular', 'slots', 'bonus-buy'], thumbnail: 'https://images.unsplash.com/photo-1527061011665-3652c757a4d4?w=600&auto=format&fit=crop&q=80', rtp: 96.53, maxMultiplier: '25,000x' },
+      { id: 'slot-5', title: 'Rip City', provider: 'Hacksaw Gaming', category: ['all', 'lobby', 'slots'], thumbnail: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=600&auto=format&fit=crop&q=80', rtp: 96.16, maxMultiplier: '12,500x' },
+      { id: 'slot-6', title: 'San Quentin xWays', provider: 'Nolimit City', category: ['all', 'slots', 'megaways'], thumbnail: 'https://images.unsplash.com/photo-1563089145-599997674d42?w=600&auto=format&fit=crop&q=80', rtp: 96.03, maxMultiplier: '150,000x' },
+      { id: 'live-1', title: 'Lightning Roulette XXXTreme', provider: 'Evolution Gaming', category: ['all', 'lobby', 'live-casino', 'popular'], thumbnail: 'https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=600&auto=format&fit=crop&q=80', badge: 'HOT', isLive: true, rtp: 97.3, maxMultiplier: '2,000x' },
+      { id: 'live-2', title: 'DailySpins VIP Blackjack', provider: 'Evolution Gaming', category: ['all', 'lobby', 'live-blackjack', 'live-casino'], thumbnail: 'https://images.unsplash.com/photo-1511193311914-0346f16efe90?w=600&auto=format&fit=crop&q=80', badge: 'EXCLUSIVE', isLive: true, rtp: 99.5 },
+      { id: 'live-3', title: 'Crazy Time Show', provider: 'Evolution Gaming', category: ['all', 'lobby', 'game-shows', 'live-casino', 'popular'], thumbnail: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600&auto=format&fit=crop&q=80', badge: 'HOT', isLive: true, rtp: 96.08, maxMultiplier: '25,000x' }
+    ];
+
+    const MOCK_PROVIDERS = [
+      { id: 'pragmatic', name: 'Pragmatic Play', logo: '🎰 PRAGMATIC', gameCount: 420 },
+      { id: 'evolution', name: 'Evolution Gaming', logo: '🃏 EVOLUTION', gameCount: 185 },
+      { id: 'hacksaw', name: 'Hacksaw Gaming', logo: '⚡ HACKSAW', gameCount: 94 },
+      { id: 'nolimit', name: 'Nolimit City', logo: '💥 NOLIMIT', gameCount: 78 },
+      { id: 'playngo', name: 'Play\'n GO', logo: '🎮 PLAY\'N GO', gameCount: 310 },
+      { id: 'spribe', name: 'Spribe Aviator', logo: '✈️ SPRIBE', gameCount: 16 }
+    ];
+
+    const MOCK_TOURNAMENTS = [
+      { id: 't1', title: '$50,000 Weekly Grand Battle', prizePool: '$50,000', timeLeft: '2d 14h 22m', participantsCount: 1420, minBet: '$0.20', banner: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop&q=80' },
+      { id: 't2', title: '$30,000 Monthly Pragmatic Race', prizePool: '$30,000', timeLeft: '12d 08h 15m', participantsCount: 2840, minBet: '$0.50', banner: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=800&auto=format&fit=crop&q=80' }
+    ];
+
+    const MOCK_SPORTS = [
+      { id: 'm1', league: 'UEFA Champions League', sport: 'Soccer', isLive: true, time: "74'", teamHome: 'Real Madrid', teamAway: 'Manchester City', scoreHome: 2, scoreAway: 2, odds: { home: 3.10, draw: 2.90, away: 2.25 } },
+      { id: 'm2', league: 'English Premier League', sport: 'Soccer', isLive: true, time: "32'", teamHome: 'Arsenal', teamAway: 'Liverpool', scoreHome: 1, scoreAway: 0, odds: { home: 1.85, draw: 3.60, away: 4.20 } },
+      { id: 'm3', league: 'NBA Basketball', sport: 'Basketball', isLive: true, time: 'Q3 04:21', teamHome: 'LA Lakers', teamAway: 'Golden State Warriors', scoreHome: 88, scoreAway: 84, odds: { home: 1.72, away: 2.15 } }
+    ];
+
+    // --- MAIN APP COMPONENT ---
+    function App() {
+      const [mainView, setMainView] = useState('casino');
+      const [selectedCategory, setSelectedCategory] = useState('lobby');
+      const [selectedProvider, setSelectedProvider] = useState(null);
+      const [searchQuery, setSearchQuery] = useState('');
+      const [wallets, setWallets] = useState(MOCK_WALLETS);
+      const [selectedWallet, setSelectedWallet] = useState(MOCK_WALLETS[0]);
+      const [isCashierOpen, setIsCashierOpen] = useState(false);
+      const [cashierTab, setCashierTab] = useState('deposit');
+      const [activeGame, setActiveGame] = useState(null);
+      const [favourites, setFavourites] = useState(['orig-1', 'slot-1']);
+      const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+      const [deviceFrame, setDeviceFrame] = useState('responsive'); // 'responsive' | 'mobile' | 'desktop'
+      const [betslip, setBetslip] = useState([]);
+      const [isBetslipOpen, setIsBetslipOpen] = useState(false);
+
+      // Slot mini-state
+      const [reels, setReels] = useState(['🍒', '💎', '7️⃣']);
+      const [isSpinning, setIsSpinning] = useState(false);
+      const [winMsg, setWinMsg] = useState(null);
+      const [isDemoMode, setIsDemoMode] = useState(false);
+
+      // Wheel mini-state
+      const [wheelRotation, setWheelRotation] = useState(0);
+      const [isWheelSpinning, setIsWheelSpinning] = useState(false);
+      const [wheelPrize, setWheelPrize] = useState(null);
+
+      const toggleFav = (id) => {
+        setFavourites(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+      };
+
+      const addFunds = (amount) => {
+        setWallets(prev => prev.map(w => w.symbol === selectedWallet.symbol ? { ...w, balance: parseFloat((w.balance + amount).toFixed(6)) } : w));
+      };
+
+      const spinSlots = () => {
+        if (isSpinning) return;
+        setIsSpinning(true);
+        setWinMsg(null);
+        const symbols = ['🍒', '🍋', '🍇', '💎', '7️⃣', '⚡', '👑'];
+        let counter = 0;
+        const interval = setInterval(() => {
+          setReels([
+            symbols[Math.floor(Math.random() * symbols.length)],
+            symbols[Math.floor(Math.random() * symbols.length)],
+            symbols[Math.floor(Math.random() * symbols.length)]
+          ]);
+          counter++;
+          if (counter > 10) {
+            clearInterval(interval);
+            setIsSpinning(false);
+            const r1 = symbols[Math.floor(Math.random() * symbols.length)];
+            const r2 = Math.random() > 0.4 ? r1 : symbols[Math.floor(Math.random() * symbols.length)];
+            const r3 = Math.random() > 0.6 ? r1 : symbols[Math.floor(Math.random() * symbols.length)];
+            setReels([r1, r2, r3]);
+            if (r1 === r2 && r2 === r3) {
+              setWinMsg(`🎉 JACKPOT 3x MATCH! Payout +$250.00!`);
+              addFunds(0.004);
+            } else if (r1 === r2 || r2 === r3) {
+              setWinMsg(`✨ Nice Match! Payout +$25.00!`);
+              addFunds(0.0004);
+            }
+          }
+        }, 80);
+      };
+
+      const spinDailyWheel = () => {
+        if (isWheelSpinning) return;
+        setIsWheelSpinning(true);
+        setWheelPrize(null);
+        const deg = 1800 + Math.floor(Math.random() * 360);
+        setWheelRotation(prev => prev + deg);
+        setTimeout(() => {
+          setIsWheelSpinning(false);
+          const prizes = ['50 Free Spins', '$25 USDT', '100 Free Spins', '$50 USDT', '0.002 BTC', 'JACKPOT 1 BTC'];
+          const prize = prizes[Math.floor(Math.random() * prizes.length)];
+          setWheelPrize(prize);
+          addFunds(0.002);
+        }, 4000);
+      };
+
+      const filteredGames = MOCK_GAMES.filter(g => {
+        if (searchQuery) return g.title.toLowerCase().includes(searchQuery.toLowerCase()) || g.provider.toLowerCase().includes(searchQuery.toLowerCase());
+        if (selectedProvider) return g.provider.toLowerCase().includes(selectedProvider.toLowerCase());
+        if (mainView === 'favourites') return favourites.includes(g.id);
+        if (selectedCategory === 'lobby' || selectedCategory === 'all') return true;
+        return g.category.includes(selectedCategory);
+      });
+
+      return (
+        <div className={`min-h-screen flex flex-col ${deviceFrame === 'mobile' ? 'max-w-md mx-auto my-4 shadow-2xl border border-slate-300 rounded-[40px] overflow-hidden' : ''}`}>
+          
+          {/* Top Prototype Frame Controller Bar */}
+          <div className="bg-slate-900 text-white px-4 py-2 text-xs flex items-center justify-between z-50">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#00d285] animate-pulse"></span>
+              <span className="font-extrabold tracking-wide">DAILYSPINS CASINO PROTOTYPE</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-slate-400 hidden sm:inline">Preview Mode:</span>
+              <button onClick={() => setDeviceFrame('responsive')} className={`px-2.5 py-1 rounded-md font-bold ${deviceFrame === 'responsive' ? 'bg-[#00d285] text-slate-950' : 'bg-slate-800 text-slate-300'}`}>Responsive</button>
+              <button onClick={() => setDeviceFrame('mobile')} className={`px-2.5 py-1 rounded-md font-bold ${deviceFrame === 'mobile' ? 'bg-[#00d285] text-slate-950' : 'bg-slate-800 text-slate-300'}`}>📱 Mobile Frame</button>
+            </div>
+          </div>
+
+          {/* HEADER */}
+          <header className="sticky top-0 z-40 bg-[#f4fafc]/95 backdrop-blur-md border-b border-[#e1eff2] px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 sm:gap-4">
+              <button onClick={() => setIsMobileSidebarOpen(true)} className="lg:hidden p-2 text-slate-600 rounded-lg hover:bg-white">
+                ☰
+              </button>
+              {/* Casino / Sports Switcher as in wireframe */}
+              <div className="flex items-center bg-[#e5f3f6] p-1 rounded-xl border border-[#d2eaef]">
+                <button onClick={() => setMainView('casino')} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${mainView === 'casino' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}>
+                  🎰 Casino
+                </button>
+                <button onClick={() => setMainView('sports')} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${mainView === 'sports' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}>
+                  ⚽ Sports
+                </button>
+              </div>
+              {/* Brand Logo */}
+              <div onClick={() => setMainView('casino')} className="flex items-center gap-2 cursor-pointer">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#00d285] to-[#00e5be] flex items-center justify-center text-white font-black text-base shadow-sm">
+                  ⚡
+                </div>
+                <span className="font-extrabold text-lg sm:text-xl tracking-tight text-slate-800">
+                  DAILY<span className="text-[#00c57c]">SPINS</span>
+                </span>
+              </div>
+            </div>
+
+            {/* Right Balances & Cashier */}
+            <div className="flex items-center gap-2 sm:gap-3">
+              <button onClick={() => { setCashierTab('deposit'); setIsCashierOpen(true); }} className="flex items-center gap-2 bg-white border border-[#d6ecf0] px-3 py-1.5 rounded-full shadow-xs hover:border-[#00d285]">
+                <span className="text-amber-500 font-bold">{selectedWallet.icon}</span>
+                <span className="text-xs font-mono font-bold text-slate-800">{selectedWallet.balance}</span>
+                <span className="text-[10px] text-slate-400">▾</span>
+              </button>
+
+              <button onClick={() => { setCashierTab('deposit'); setIsCashierOpen(true); }} className="flex items-center gap-1.5 bg-[#00d285] hover:bg-[#00ba76] text-white px-3.5 sm:px-4 py-1.5 rounded-full font-bold text-xs sm:text-sm shadow-sm shadow-[#00d285]/30">
+                💳 Cashier
+              </button>
+
+              <div onClick={() => setMainView('vip')} className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 text-white flex items-center justify-center text-base cursor-pointer shadow-xs">
+                🦁
+              </div>
+            </div>
+          </header>
+
+          {/* MAIN CONTAINER */}
+          <div className="flex-1 flex w-full">
+            
+            {/* SIDEBAR */}
+            <aside className={`w-64 bg-[#f4fafc] border-r border-[#e1eff2] flex-shrink-0 p-3 space-y-3 text-xs select-none ${deviceFrame === 'mobile' ? 'hidden' : 'hidden lg:block'}`}>
+              <div className="relative">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="🔍 Search games..."
+                  className="w-full bg-white border border-[#d6ecf0] focus:border-[#00d285] focus:outline-none px-3 py-2 rounded-xl text-xs"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <button onClick={() => { setMainView('casino'); setSelectedCategory('lobby'); setSearchQuery(''); setSelectedProvider(null); }} className={`w-full text-left px-3 py-2 rounded-xl font-bold flex items-center gap-2 ${mainView === 'casino' && selectedCategory === 'lobby' ? 'bg-white shadow-xs text-slate-900 border' : 'text-slate-600'}`}>
+                  🏠 Home
+                </button>
+                <button onClick={() => setMainView('favourites')} className={`w-full text-left px-3 py-2 rounded-xl font-bold flex items-center justify-between ${mainView === 'favourites' ? 'bg-white shadow-xs text-slate-900 border' : 'text-slate-600'}`}>
+                  <span>❤️ Favourites</span>
+                  <span className="text-[10px] bg-red-100 text-red-600 font-bold px-1.5 rounded-full">{favourites.length}</span>
+                </button>
+              </div>
+
+              {/* Start Here Widgets */}
+              <div className="space-y-1.5 pt-2 border-t border-[#e1eff2]">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Start Here</div>
+                <div onClick={() => setMainView('tournaments')} className="p-2.5 rounded-xl bg-gradient-to-r from-emerald-200 to-teal-200 border border-emerald-300 cursor-pointer shadow-2xs">
+                  <div className="text-[11px] font-black text-emerald-950">$50,000 Weekly Race</div>
+                </div>
+                <div onClick={() => setMainView('tournaments')} className="p-2.5 rounded-xl bg-gradient-to-r from-orange-200 to-amber-200 border border-orange-300 cursor-pointer shadow-2xs flex justify-between items-center">
+                  <div className="text-[11px] font-black text-orange-950">$30,000 Monthly</div>
+                  <span className="text-[8px] bg-red-600 text-white font-bold px-1.5 py-0.5 rounded-full">HOT</span>
+                </div>
+                <button onClick={() => setMainView('daily-drop')} className="w-full text-left px-3 py-1.5 rounded-xl font-bold text-pink-600 hover:bg-white flex items-center justify-between">
+                  <span>🎁 Daily Drop Wheel</span>
+                  <span className="text-[9px] bg-pink-100 px-1 rounded">Spin</span>
+                </button>
+                <button onClick={() => setMainView('vip')} className="w-full text-left px-3 py-1.5 rounded-xl font-bold text-amber-600 hover:bg-white flex items-center justify-between">
+                  <span>👑 VIP Club & Perks</span>
+                  <span className="text-[9px] bg-amber-100 px-1 rounded">Gold</span>
+                </button>
+              </div>
+
+              {/* Casino Submenu */}
+              <div className="space-y-1 pt-2 border-t border-[#e1eff2]">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Casino Games</div>
+                {['lobby', 'popular', 'new', 'slots', 'live-blackjack', 'game-shows', 'live-casino', 'originals'].map(cat => (
+                  <button
+                    key={cat}
+                    onClick={() => { setMainView('casino'); setSelectedCategory(cat); setSelectedProvider(null); }}
+                    className={`w-full text-left px-3 py-1.5 rounded-xl font-bold capitalize ${selectedCategory === cat && mainView === 'casino' ? 'bg-white text-slate-900 shadow-xs border' : 'text-slate-600 hover:bg-white/60'}`}
+                  >
+                    • {cat.replace('-', ' ')}
+                  </button>
+                ))}
+              </div>
+
+              {/* Install App button pinned */}
+              <div className="pt-4">
+                <button onClick={() => alert("DailySpins App install ready!")} className="w-full py-2 bg-white border border-[#d6ecf0] rounded-xl font-bold text-slate-700 shadow-xs">
+                  ⬇️ Install App
+                </button>
+              </div>
+            </aside>
+
+            {/* Mobile Slide-Over Menu */}
+            {isMobileSidebarOpen && (
+              <div className="fixed inset-0 z-50 flex">
+                <div className="fixed inset-0 bg-black/40" onClick={() => setIsMobileSidebarOpen(false)}></div>
+                <div className="relative w-64 bg-white h-full p-4 space-y-4 shadow-2xl z-10 overflow-y-auto">
+                  <div className="flex items-center justify-between pb-2 border-b">
+                    <span className="font-extrabold text-base">DAILYSPINS</span>
+                    <button onClick={() => setIsMobileSidebarOpen(false)} className="p-1 font-bold text-slate-400">✕</button>
+                  </div>
+                  <div className="space-y-2 text-xs font-bold text-slate-700">
+                    <button onClick={() => { setMainView('casino'); setSelectedCategory('lobby'); setIsMobileSidebarOpen(false); }} className="w-full text-left p-2 rounded-lg bg-slate-100">🎰 Casino Lobby</button>
+                    <button onClick={() => { setMainView('sports'); setIsMobileSidebarOpen(false); }} className="w-full text-left p-2 rounded-lg hover:bg-slate-50">⚽ Sportsbook</button>
+                    <button onClick={() => { setMainView('vip'); setIsMobileSidebarOpen(false); }} className="w-full text-left p-2 rounded-lg hover:bg-slate-50">👑 VIP Club</button>
+                    <button onClick={() => { setMainView('daily-drop'); setIsMobileSidebarOpen(false); }} className="w-full text-left p-2 rounded-lg hover:bg-slate-50">🎡 Daily Drop Wheel</button>
+                    <button onClick={() => { setMainView('tournaments'); setIsMobileSidebarOpen(false); }} className="w-full text-left p-2 rounded-lg hover:bg-slate-50">🏆 Tournaments</button>
+                    <button onClick={() => { setMainView('predictions'); setIsMobileSidebarOpen(false); }} className="w-full text-left p-2 rounded-lg hover:bg-slate-50">📈 Predictions</button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* MAIN CONTENT AREA */}
+            <main className="flex-1 p-3 sm:p-6 overflow-y-auto">
+              
+              {/* CASINO VIEW */}
+              {(mainView === 'casino' || mainView === 'favourites') && (
+                <div className="max-w-6xl mx-auto space-y-6">
+                  
+                  {/* Hero Banners */}
+                  {selectedCategory === 'lobby' && !searchQuery && !selectedProvider && (
+                    <>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div onClick={() => { setCashierTab('deposit'); setIsCashierOpen(true); }} className="bg-gradient-to-br from-emerald-100 via-teal-50 to-white border border-emerald-200 rounded-3xl p-5 cursor-pointer shadow-xs hover:shadow-md transition-all">
+                          <span className="text-[9px] font-black bg-emerald-500 text-white px-2 py-0.5 rounded-full uppercase">WELCOME</span>
+                          <h3 className="text-xl font-black text-slate-900 mt-1">100% Up to 1 BTC</h3>
+                          <p className="text-xs text-slate-600 mt-1">+100 Daily Spins zero wager</p>
+                        </div>
+                        <div onClick={() => setMainView('tournaments')} className="bg-gradient-to-br from-amber-100 via-orange-50 to-white border border-amber-200 rounded-3xl p-5 cursor-pointer shadow-xs hover:shadow-md transition-all">
+                          <span className="text-[9px] font-black bg-amber-500 text-white px-2 py-0.5 rounded-full uppercase">TOURNAMENT</span>
+                          <h3 className="text-xl font-black text-slate-900 mt-1">$50,000 Grand Race</h3>
+                          <p className="text-xs text-slate-600 mt-1">Play slots & climb leaderboard</p>
+                        </div>
+                        <div onClick={() => setMainView('daily-drop')} className="bg-gradient-to-br from-purple-100 via-indigo-50 to-white border border-purple-200 rounded-3xl p-5 cursor-pointer shadow-xs hover:shadow-md transition-all hidden md:block">
+                          <span className="text-[9px] font-black bg-purple-500 text-white px-2 py-0.5 rounded-full uppercase">DAILY DROP</span>
+                          <h3 className="text-xl font-black text-slate-900 mt-1">Spin & Win Free Crypto</h3>
+                          <p className="text-xs text-slate-600 mt-1">Free spin every 24 hours</p>
+                        </div>
+                      </div>
+
+                      {/* Big Wins Live Feed */}
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <h2 className="text-base font-extrabold text-slate-800">Big Wins</h2>
+                          <span className="text-xs text-emerald-600 font-bold">● Live Stream</span>
+                        </div>
+                        <div className="flex gap-2.5 overflow-x-auto pb-2 custom-scrollbar">
+                          {MOCK_BIG_WINS.map(win => (
+                            <div key={win.id} onClick={() => setActiveGame(MOCK_GAMES[0])} className="w-28 flex-shrink-0 bg-white border border-[#d6ecf0] hover:border-[#00d285] rounded-2xl p-2.5 text-center cursor-pointer shadow-xs">
+                              <img src={win.gameThumbnail} className="w-14 h-16 rounded-xl mx-auto object-cover mb-1.5" />
+                              <div className="text-[10px] text-slate-600 font-bold truncate">{win.flag} {win.user}</div>
+                              <div className="text-xs font-mono font-black text-emerald-600 bg-emerald-50 rounded-full mt-1">🪙 {win.amount}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {/* Category Pill Filters */}
+                  <div className="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
+                    {['lobby', 'popular', 'new', 'slots', 'live-blackjack', 'game-shows', 'live-casino', 'originals'].map(cat => (
+                      <button
+                        key={cat}
+                        onClick={() => { setSelectedCategory(cat); setSelectedProvider(null); }}
+                        className={`px-4 py-2 rounded-full text-xs font-bold flex-shrink-0 capitalize transition-all ${
+                          selectedCategory === cat && !selectedProvider
+                            ? 'bg-[#00d285] text-white shadow-sm'
+                            : 'bg-white text-slate-700 border border-[#d6ecf0] hover:bg-slate-50'
+                        }`}
+                      >
+                        {cat.replace('-', ' ')}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Games Grid / Carousels */}
+                  <div className="space-y-8">
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <h2 className="text-lg font-black text-slate-800">
+                          {searchQuery ? `Search Results for "${searchQuery}"` : selectedProvider ? `${selectedProvider} Games` : 'Featured Games'}
+                        </h2>
+                        <span className="text-xs font-bold text-slate-400">({filteredGames.length} Games)</span>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
+                        {filteredGames.map(game => (
+                          <div
+                            key={game.id}
+                            onClick={() => setActiveGame(game)}
+                            className="group relative aspect-[3/4] rounded-2xl overflow-hidden cursor-pointer bg-white border border-[#d6ecf0] hover:border-[#00d285] shadow-xs hover:shadow-xl transition-all flex flex-col justify-between"
+                          >
+                            <img src={game.thumbnail} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                            
+                            {/* Badges & Fav */}
+                            <div className="relative z-10 p-2 flex justify-between">
+                              {game.badge && (
+                                <span className="text-[8px] font-black bg-rose-500 text-white px-1.5 py-0.5 rounded">{game.badge}</span>
+                              )}
+                              <button onClick={(e) => { e.stopPropagation(); toggleFav(game.id); }} className="w-6 h-6 rounded-full bg-white/80 flex items-center justify-center text-xs">
+                                {favourites.includes(game.id) ? '❤️' : '🤍'}
+                              </button>
+                            </div>
+
+                            {/* Bottom Purple Gradient Banner ("PROVIDER NAME" as in wireframe) */}
+                            <div className="relative z-10 w-full bg-gradient-to-r from-purple-600 via-purple-500 to-indigo-500 py-1.5 px-2 text-center text-[10px] font-black uppercase text-white truncate">
+                              {game.provider}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Providers Row (as in wireframe) */}
+                    <div>
+                      <h2 className="text-lg font-black text-slate-800 mb-3">Game Providers</h2>
+                      <div className="flex gap-3 overflow-x-auto pb-2 custom-scrollbar">
+                        {MOCK_PROVIDERS.map(p => (
+                          <div
+                            key={p.id}
+                            onClick={() => setSelectedProvider(p.name)}
+                            className="w-44 flex-shrink-0 bg-white border border-[#d6ecf0] hover:border-[#00d285] rounded-2xl p-4 text-center cursor-pointer shadow-xs hover:shadow-md transition-all"
+                          >
+                            <div className="bg-slate-100 rounded-xl py-2 font-mono font-black text-xs text-slate-800 mb-2">{p.logo}</div>
+                            <div className="text-xs font-bold text-slate-800">{p.name}</div>
+                            <div className="text-[11px] text-slate-400">{p.gameCount} Games</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                  </div>
+
+                </div>
+              )}
+
+              {/* SPORTSBOOK VIEW */}
+              {mainView === 'sports' && (
+                <div className="max-w-4xl mx-auto space-y-6">
+                  <div className="bg-slate-900 text-white rounded-3xl p-6 border border-slate-800">
+                    <span className="text-[10px] font-black bg-[#00d285] text-slate-950 px-2.5 py-0.5 rounded-full uppercase">SPORTSBOOK</span>
+                    <h1 className="text-2xl font-black mt-1">Live Sports & High Crypto Odds</h1>
+                    <p className="text-xs text-slate-300 mt-1">Bet instantly on Champions League, Premier League, NBA, and ATP Tennis.</p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {MOCK_SPORTS.map(m => (
+                      <div key={m.id} className="bg-white border border-[#d6ecf0] rounded-2xl p-4 shadow-xs space-y-3">
+                        <div className="flex justify-between text-xs">
+                          <span className="font-bold text-slate-500">{m.league}</span>
+                          <span className="text-red-600 font-black bg-red-50 px-2 rounded">LIVE {m.time}</span>
+                        </div>
+                        <div className="space-y-1 font-bold text-slate-800">
+                          <div className="flex justify-between"><span>{m.teamHome}</span><span>{m.scoreHome}</span></div>
+                          <div className="flex justify-between"><span>{m.teamAway}</span><span>{m.scoreAway}</span></div>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 pt-2 border-t">
+                          <button onClick={() => alert(`Bet placed on ${m.teamHome} @ ${m.odds.home}`)} className="p-2 bg-slate-50 hover:bg-emerald-50 rounded-xl text-center border">
+                            <div className="text-[10px] text-slate-500">1</div>
+                            <div className="font-bold font-mono text-xs text-slate-900">{m.odds.home}</div>
+                          </button>
+                          <button onClick={() => alert(`Bet placed on Draw @ ${m.odds.draw}`)} className="p-2 bg-slate-50 hover:bg-emerald-50 rounded-xl text-center border">
+                            <div className="text-[10px] text-slate-500">X</div>
+                            <div className="font-bold font-mono text-xs text-slate-900">{m.odds.draw}</div>
+                          </button>
+                          <button onClick={() => alert(`Bet placed on ${m.teamAway} @ ${m.odds.away}`)} className="p-2 bg-slate-50 hover:bg-emerald-50 rounded-xl text-center border">
+                            <div className="text-[10px] text-slate-500">2</div>
+                            <div className="font-bold font-mono text-xs text-slate-900">{m.odds.away}</div>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* VIP VIEW */}
+              {mainView === 'vip' && (
+                <div className="max-w-3xl mx-auto space-y-6">
+                  <div className="bg-gradient-to-r from-amber-200 via-orange-100 to-white border border-amber-300 rounded-3xl p-6">
+                    <div className="flex items-center gap-4">
+                      <div className="text-4xl">🦁</div>
+                      <div>
+                        <h1 className="text-2xl font-black text-slate-900">VIP Gold Tier (Level 18)</h1>
+                        <p className="text-xs text-slate-600">Instant 12% Rakeback & Weekly 15% Cashback</p>
+                      </div>
+                    </div>
+                    <div className="mt-4 pt-4 border-t border-amber-300 flex justify-between items-center">
+                      <div>
+                        <div className="text-xs font-bold text-slate-500">Available Rakeback</div>
+                        <div className="text-xl font-black font-mono text-emerald-600">$142.50 USDT</div>
+                      </div>
+                      <button onClick={() => { addFunds(142.50); alert("🎉 Claimed $142.50 Rakeback!"); }} className="px-5 py-2.5 bg-[#00d285] hover:bg-[#00ba76] text-white font-black text-xs uppercase rounded-xl shadow-xs">
+                        Claim Rakeback
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* DAILY DROP WHEEL VIEW */}
+              {mainView === 'daily-drop' && (
+                <div className="max-w-md mx-auto space-y-6 text-center">
+                  <h1 className="text-2xl font-black text-slate-900">🎡 Daily Drop Wheel</h1>
+                  <p className="text-xs text-slate-600">Spin daily to win free spins or cash up to 1 BTC!</p>
+                  
+                  {wheelPrize && (
+                    <div className="p-3 bg-emerald-100 text-emerald-950 font-black text-sm rounded-xl">
+                      🎉 You Won: {wheelPrize}!
+                    </div>
+                  )}
+
+                  <div className="relative w-64 h-64 mx-auto flex items-center justify-center">
+                    <div className="w-full h-full rounded-full border-8 border-slate-900 overflow-hidden shadow-2xl transition-transform duration-[4000ms] ease-out bg-[conic-gradient(#00d285_0deg_60deg,#00e5be_60deg_120deg,#38bdf8_120deg_180deg,#c084fc_180deg_240deg,#fb923c_240deg_300deg,#facc15_300deg_360deg)]" style={{ transform: `rotate(${wheelRotation}deg)` }} />
+                    <button onClick={spinDailyWheel} disabled={isWheelSpinning} className="absolute z-20 w-16 h-16 rounded-full bg-slate-900 text-white font-black text-xs uppercase border-2 border-white shadow-lg">
+                      {isWheelSpinning ? '...' : 'SPIN'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* TOURNAMENTS VIEW */}
+              {mainView === 'tournaments' && (
+                <div className="max-w-3xl mx-auto space-y-4">
+                  <h1 className="text-2xl font-black text-slate-900">🏆 Active Tournaments</h1>
+                  {MOCK_TOURNAMENTS.map(t => (
+                    <div key={t.id} className="bg-white border rounded-3xl p-5 shadow-xs space-y-3">
+                      <div className="flex justify-between">
+                        <div>
+                          <h3 className="text-lg font-black text-slate-800">{t.title}</h3>
+                          <div className="text-xs text-slate-400">Time Left: {t.timeLeft}</div>
+                        </div>
+                        <div className="text-xl font-black text-amber-500 font-mono">{t.prizePool}</div>
+                      </div>
+                      <button onClick={() => alert(`Joined ${t.title}!`)} className="w-full py-2.5 bg-[#00d285] text-white font-black text-xs uppercase rounded-xl">
+                        Join Tournament
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* PREDICTIONS VIEW */}
+              {mainView === 'predictions' && (
+                <div className="max-w-md mx-auto space-y-4 text-center">
+                  <h1 className="text-2xl font-black text-slate-900">📈 Bitcoin Speed Predictor</h1>
+                  <p className="text-xs text-slate-600">Predict if BTC will go UP or DOWN next 15 seconds (1.95x Payout)!</p>
+                  <div className="bg-slate-950 text-white p-6 rounded-3xl space-y-4">
+                    <div className="text-3xl font-mono font-black text-[#00d285]">$65,420.50</div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button onClick={() => { addFunds(0.0005); alert("🎉 UP Prediction Won +1.95x!"); }} className="py-3 bg-emerald-600 text-white font-black text-xs uppercase rounded-xl">
+                        ⬆️ UP (1.95x)
+                      </button>
+                      <button onClick={() => { addFunds(0.0005); alert("🎉 DOWN Prediction Won +1.95x!"); }} className="py-3 bg-rose-600 text-white font-black text-xs uppercase rounded-xl">
+                        ⬇️ DOWN (1.95x)
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+            </main>
+          </div>
+
+          {/* FOOTER (as in wireframe) */}
+          <footer className="bg-white border-t border-[#e1eff2] mt-8 p-6 text-slate-500 text-xs space-y-4">
+            <div className="bg-[#f5fbfd] p-4 rounded-2xl border border-[#d6ecf0]">
+              <h4 className="font-extrabold text-slate-800 mb-1">Casino</h4>
+              <p className="leading-relaxed text-[11px]">
+                Lorem ipsum dolor sit amet consectetur adipiscing elit. Crypto Casino ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas.
+              </p>
+            </div>
+            <div className="flex justify-between items-center text-[10px] text-slate-400">
+              <div>© 2026 DailySpins. Provably Fair Web3 Casino.</div>
+              <div>18+ Responsible Gaming • Curacao Licensed</div>
+            </div>
+          </footer>
+
+          {/* MOBILE BOTTOM NAV */}
+          <div className="lg:hidden sticky bottom-0 z-40 bg-white border-t border-[#e1eff2] px-4 py-2 flex justify-around text-xs font-bold">
+            <button onClick={() => { setMainView('casino'); setSelectedCategory('lobby'); }} className={mainView === 'casino' ? 'text-[#00d285]' : 'text-slate-500'}>🎰 Lobby</button>
+            <button onClick={() => setMainView('sports')} className={mainView === 'sports' ? 'text-[#00d285]' : 'text-slate-500'}>⚽ Sports</button>
+            <button onClick={() => { setCashierTab('deposit'); setIsCashierOpen(true); }} className="text-[#00d285] font-black -mt-3 bg-[#eef9f5] border border-[#a7f3d0] px-3 py-1.5 rounded-full shadow-xs">💳 Cashier</button>
+            <button onClick={() => setMainView('daily-drop')} className={mainView === 'daily-drop' ? 'text-pink-600' : 'text-slate-500'}>🎁 Rewards</button>
+          </div>
+
+          {/* CASHIER MODAL */}
+          {isCashierOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+              <div className="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl">
+                <div className="flex justify-between items-center border-b pb-3">
+                  <h3 className="font-extrabold text-base">💳 DailySpins Cashier</h3>
+                  <button onClick={() => setIsCashierOpen(false)} className="font-bold text-slate-400">✕</button>
+                </div>
+                
+                <div className="flex gap-2 border-b pb-2 text-xs font-bold">
+                  <button onClick={() => setCashierTab('deposit')} className={`pb-1 ${cashierTab === 'deposit' ? 'text-[#00d285] border-b-2 border-[#00d285]' : 'text-slate-400'}`}>Deposit</button>
+                  <button onClick={() => setCashierTab('withdraw')} className={`pb-1 ${cashierTab === 'withdraw' ? 'text-[#00d285] border-b-2 border-[#00d285]' : 'text-slate-400'}`}>Withdraw</button>
+                  <button onClick={() => setCashierTab('buy')} className={`pb-1 ${cashierTab === 'buy' ? 'text-[#00d285] border-b-2 border-[#00d285]' : 'text-slate-400'}`}>Buy Crypto</button>
+                </div>
+
+                {cashierTab === 'deposit' && (
+                  <div className="space-y-3 text-xs">
+                    <div className="font-bold text-slate-700">Deposit {selectedWallet.currency} ({selectedWallet.network})</div>
+                    <div className="bg-slate-100 p-2.5 rounded-xl font-mono text-[11px] break-all select-all">
+                      {selectedWallet.depositAddress}
+                    </div>
+                    <button onClick={() => { addFunds(selectedWallet.symbol === 'BTC' ? 0.01 : 100); alert("🎉 Deposit credited to balance!"); }} className="w-full py-2.5 bg-[#00d285] hover:bg-[#00ba76] text-white font-bold rounded-xl shadow-xs">
+                      Simulate Instant Deposit
+                    </button>
+                  </div>
+                )}
+
+                {cashierTab === 'withdraw' && (
+                  <div className="space-y-3 text-xs">
+                    <div className="font-bold text-slate-700">Withdraw {selectedWallet.symbol} (Instant)</div>
+                    <input placeholder="Enter destination crypto address..." className="w-full p-2.5 border rounded-xl" />
+                    <button onClick={() => alert("🎉 Instant payout requested!")} className="w-full py-2.5 bg-[#00d285] text-white font-bold rounded-xl shadow-xs">
+                      Withdraw All
+                    </button>
+                  </div>
+                )}
+
+                {cashierTab === 'buy' && (
+                  <div className="space-y-3 text-xs">
+                    <div className="font-bold text-slate-700">Buy Crypto with Visa / Apple Pay</div>
+                    <button onClick={() => { addFunds(0.005); alert("🎉 Card purchase complete!"); }} className="w-full py-2.5 bg-[#00d285] text-white font-bold rounded-xl shadow-xs">
+                      Buy $200 BTC via MoonPay
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* PLAYABLE GAME MODAL */}
+          {activeGame && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md">
+              <div className="bg-slate-950 text-white w-full max-w-2xl rounded-3xl p-6 space-y-5 border border-slate-800 shadow-2xl">
+                <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+                  <div>
+                    <h3 className="font-extrabold text-lg">{activeGame.title}</h3>
+                    <span className="text-xs text-slate-400">{activeGame.provider} • Provably Fair 99.2%</span>
+                  </div>
+                  <button onClick={() => setActiveGame(null)} className="p-2 text-slate-400 hover:text-white font-bold">✕</button>
+                </div>
+
+                {/* Reels */}
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center space-y-4">
+                  {winMsg && <div className="text-emerald-400 font-extrabold text-sm animate-bounce">{winMsg}</div>}
+                  <div className="grid grid-cols-3 gap-3">
+                    {reels.map((r, i) => (
+                      <div key={i} className={`h-24 bg-slate-950 border rounded-xl flex items-center justify-center text-4xl shadow-inner ${isSpinning ? 'border-[#00d285] animate-pulse' : 'border-slate-800'}`}>
+                        {r}
+                      </div>
+                    ))}
+                  </div>
+                  <button onClick={spinSlots} disabled={isSpinning} className="w-full py-3.5 bg-gradient-to-r from-[#00d285] to-[#00e5be] text-slate-950 font-black text-sm uppercase rounded-2xl shadow-lg shadow-[#00d285]/30">
+                    {isSpinning ? 'Spinning...' : '🎰 SPIN REELS ($10)'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
